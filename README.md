@@ -39,7 +39,7 @@ critérios de aceite de cada módulo, está em
 
 | Produto | Onde está | Status |
 |---|---|---|
-| 1. Ambiente implementado | `docker-compose.yml`, `infra/`, `moduloN_*/` | infra e Módulo 1 prontos |
+| 1. Ambiente implementado | `docker-compose.yml`, `infra/`, `moduloN_*/` | infra e Módulos 1 e 2 prontos |
 | Evidências (capturas, logs, saídas) | `capturas/`, `evidencias/` | a fazer |
 | 2. Relatório técnico (IEEE, até 10 páginas) | `relatorio/relatorio.pdf` | a fazer |
 | 3. Apresentação (15 min + 5 de perguntas, ≥ 3 experimentos) | `slide/` | a fazer |
@@ -71,6 +71,7 @@ Requisitos: Docker com o plugin Compose (v2).
 ```bash
 docker compose up -d --build          # sobe cliente, externo, firewall e web
 bash modulo1_http/demo.sh             # Módulo 1: captura do HTTP em texto claro
+bash modulo2_tls/demo.sh              # Módulo 2: HTTPS e validação do certificado
 docker compose exec cliente bash      # shell no cliente para testes manuais
 docker compose down                   # derruba o ambiente
 ```
