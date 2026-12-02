@@ -154,7 +154,61 @@ Versão do servidor & cabeçalho \texttt{Server} & busca de falhas conhecidas \\
 \end{tabular}
 \end{table}
 
-\subsection{Módulo 2: TLS e certificados}           % responsável a definir
+\subsection{Módulo 2: TLS e certificados}           % Gabriel (Pessoa B)
+
+Foi criada com OpenSSL uma autoridade certificadora (CA) de laboratório, que
+assina o certificado do servidor (RSA 2048, nomes alternativos \texttt{web} e
+10.20.0.10). O contêiner \texttt{web} recebe apenas o certificado e a chave do
+servidor, nunca a chave da CA. O Nginx atende na porta~443 somente com TLS~1.2
+e 1.3 e cifras ECDHE com AEAD. No cenário protegido, a porta~80 responde com
+redirecionamento 301 para HTTPS.
+
+O script \texttt{modulo2\_tls/demo.sh} repete a sessão do Módulo~1 sobre TLS.
+Na captura (Fig.~\ref{fig:m2tls}) são legíveis o ClientHello, com o nome do
+servidor (SNI), e o ServerHello, que escolhe TLS~1.3 e
+\texttt{TLS\_AES\_256\_GCM\_SHA384}. Todo o restante, inclusive o
+certificado, aparece como \emph{Application Data}, e a busca por usuário,
+senha, cookie e conteúdo das páginas não encontra ocorrências.
+
+\begin{figure}[!t]
+\begin{lstlisting}
+10.10.0.10 -> 10.20.0.10  Client Hello (SNI=web)
+10.20.0.10 -> 10.10.0.10  Server Hello, Change Cipher Spec,
+                          Application Data
+10.10.0.10 -> 10.20.0.10  Change Cipher Spec, Application Data
+10.20.0.10 -> 10.10.0.10  Application Data
+\end{lstlisting}
+\caption{Sessão HTTPS vista do firewall (resumo da saída do tshark).}
+\label{fig:m2tls}
+\end{figure}
+
+Com a CA, o \texttt{curl} valida o servidor por nome e por IP. Ele recusa a
+conexão sem a CA ou com um nome ausente do certificado, e o servidor rejeita
+TLS~1.1 com o alerta \emph{protocol version}. A Tabela~\ref{tab:m2} compara os
+dois cenários. Permanecem como limitações a ausência de revogação e de HSTS e
+o fato de a primeira requisição em HTTP ainda trafegar em texto claro. A
+principal dificuldade foi manter o HTTP aberto do Módulo~1 junto com o
+redirecionamento, resolvida com uma variável de ambiente que seleciona o
+cenário.
+
+\begin{table}[!t]
+\centering
+\caption{HTTP e HTTPS vistos por um observador da rede}
+\label{tab:m2}
+\scriptsize
+\begin{tabular}{@{}p{3.4cm}p{1.8cm}p{2.2cm}@{}}
+\toprule
+\textbf{Aspecto} & \textbf{HTTP} & \textbf{HTTPS} \\
+\midrule
+Credenciais e cookie & legíveis & cifrados \\
+Cabeçalhos e páginas & legíveis & cifrados \\
+SNI, IPs, portas e tamanhos & visíveis & visíveis \\
+Autenticação do servidor & não há & certificado \\
+Integridade & não há & AEAD \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Módulo 3: Autenticação e HMAC}          % responsável a definir
 \subsection{Módulo 4: Firewall e monitoramento}     % responsável a definir
 \section{Resultados e Discussão}  % responsável a definir, com todos
