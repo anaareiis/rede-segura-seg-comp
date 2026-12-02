@@ -8,6 +8,7 @@ COPY iniciar.sh /usr/local/bin/iniciar.sh
 # quebrarem quando o git recria as pastas ao trocar de branch.
 # Depois de editar: docker compose up -d --build web
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx/ /etc/nginx/rede-segura/
 COPY site/ /usr/share/nginx/html/
 ENTRYPOINT ["/usr/local/bin/rota_padrao.sh"]
 CMD ["/usr/local/bin/iniciar.sh"]
