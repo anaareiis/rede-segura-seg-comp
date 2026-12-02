@@ -15,7 +15,7 @@ Captura de pacotes demonstrando a exposição de informações no tráfego HTTP.
 - O Nginx do contêiner `web` serve a intranet em HTTP (porta 80), com um
   formulário de login. O `POST /login` responde 200 e define o cookie
   `sessao` (configuração em `infra/web/nginx.conf`).
-- O `tcpdump` roda no `firewall`, na interface `eth_clientes`. Como ele é o
+- O `tcpdump` e o `tshark` rodam no `firewall`, na interface `eth_clientes`. Como ele é o
   gateway, enxerga todo o tráfego entre cliente e servidor, como um
   observador num ponto intermediário da rede.
 
@@ -31,7 +31,12 @@ novo acesso com o cookie de sessão) e extrai da captura o que está legível.
 
 - `capturas/m1_http_login.pcap`: abrir no Wireshark, filtrar por `http` e, no
   `POST /login`, usar *Follow > HTTP Stream*.
-- `evidencias/m1_http_texto_claro.txt`: trechos legíveis extraídos.
+- `evidencias/m1_http_texto_claro.txt`: trechos legíveis extraídos com
+  `tcpdump -A`.
+- `evidencias/m1_tshark_follow_login.txt`: a mesma captura dissecada pelo
+  tshark (Wireshark em linha de comando): lista de pacotes HTTP, campos do
+  formulário já decodificados (`usuario,senha → ana.silva,S3nh@Secreta!`) e
+  o *Follow HTTP Stream* do login. Não precisa ter o Wireshark instalado.
 
 ## Resultados
 
@@ -48,3 +53,6 @@ Tudo o que aparece abaixo foi lido direto dos pacotes, sem chave nenhuma:
 Além de ler, um atacante na mesma posição pode **alterar** o tráfego, porque
 o HTTP não tem verificação de integridade nem autenticação do servidor. O
 Módulo 2 refaz exatamente a mesma sessão em HTTPS para comparação.
+
+Texto do relatório: seções II e III-A de `relatorio/relatorio.tex`.
+Conteúdo dos slides: `slide/conteudo_modulo1.md`.

@@ -26,3 +26,6 @@ slide/**/*.toc
 slide/**/*.out
 slide/**/*.fdb_latexmk
 slide/**/*.fls
+
+# PDF do relatório: versionar só a versão final (git add -f)
+relatorio/relatorio.pdf
