@@ -1,0 +1,31 @@
+
+GET / HTTP/1.1
+Host: web
+User-Agent: curl/8.14.1
+
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Content-Type: text/html
+<h1>Intranet da Empresa Exemplo</h1>
+
+POST /login HTTP/1.1
+Host: web
+User-Agent: curl/8.14.1
+Content-Type: application/x-www-form-urlencoded
+usuario=ana.silva&senha=S3nh%40Secreta%21
+
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Content-Type: text/html
+Set-Cookie: sessao=a1b2c3d4e5f6; Path=/
+<h1>Login recebido</h1><p>Bem-vindo a intranet.</p>
+
+GET / HTTP/1.1
+Host: web
+User-Agent: curl/8.14.1
+Cookie: sessao=a1b2c3d4e5f6
+
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Content-Type: text/html
+<h1>Intranet da Empresa Exemplo</h1>
