@@ -1,0 +1,37 @@
+CONNECTED(00000003)
+---
+Certificate chain
+ 0 s:C=BR, O=Laboratorio CIC0201, CN=web
+   i:C=BR, O=Laboratorio CIC0201, CN=CA do Laboratorio
+   a:PKEY: rsaEncryption, 2048 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Dec  2 17:46:56 2026 GMT; NotAfter: Mar  2 17:46:56 2027 GMT
+---
+Server certificate
+subject=C=BR, O=Laboratorio CIC0201, CN=web
+issuer=C=BR, O=Laboratorio CIC0201, CN=CA do Laboratorio
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: RSA-PSS
+Server Temp Key: X25519, 253 bits
+---
+SSL handshake has read 1451 bytes and written 391 bytes
+Verification: OK
+---
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Server public key is 2048 bit
+This TLS version forbids renegotiation.
+No ALPN negotiated
+Early data was not sent
+Verify return code: 0 (ok)
+---
+
+== Campos do certificado do servidor ==
+subject=C=BR, O=Laboratorio CIC0201, CN=web
+issuer=C=BR, O=Laboratorio CIC0201, CN=CA do Laboratorio
+notBefore=Dec  2 17:46:56 2026 GMT
+notAfter=Mar  2 17:46:56 2027 GMT
+X509v3 Extended Key Usage: 
+    TLS Web Server Authentication
+X509v3 Subject Alternative Name: 
+    DNS:web, IP Address:10.20.0.10

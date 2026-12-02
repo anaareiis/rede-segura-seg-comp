@@ -1,0 +1,15 @@
+
+== Com a CA do laboratório (nome web) ==
+HTTP 200
+
+== Com a CA do laboratório (IP 10.20.0.10) ==
+HTTP 200
+
+== Sem a CA do laboratório ==
+curl: (60) SSL certificate problem: unable to get local issuer certificate
+
+== Nome que não está no certificado ==
+curl: (60) SSL: no alternative certificate subject name matches target hostname 'intranet'
+
+== TLS 1.1 (versão obsoleta) ==
+tlsv1 alert protocol version
