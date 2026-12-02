@@ -2,6 +2,10 @@
 *.key
 *.pem
 !modulo2_tls/README.md
+modulo2_tls/certs/*
+!modulo2_tls/certs/servidor/
+modulo2_tls/certs/servidor/*
+!modulo2_tls/certs/servidor/.gitkeep
 
 # Capturas grandes: versionar só os recortes usados como evidência
 capturas/*.pcapng
