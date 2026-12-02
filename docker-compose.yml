@@ -1,0 +1,77 @@
+# Rede corporativa virtual do Trabalho 3 (CIC0201).
+# Contrato de nomes, IPs e portas: docs/planejamento/PLANO.md, seção 2.
+#
+# As duas redes são "internal": não têm saída para a internet nem para o
+# host. O único caminho entre clientes e servidores é o contêiner firewall.
+
+name: rede-segura
+
+networks:
+  rede_clientes:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.10.0.0/24
+  rede_servidores:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.20.0.0/24
+
+services:
+  firewall:
+    build: ./infra/firewall
+    hostname: firewall
+    cap_add: [NET_ADMIN, NET_RAW]
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      rede_clientes:
+        ipv4_address: 10.10.0.254
+        interface_name: eth_clientes
+      rede_servidores:
+        ipv4_address: 10.20.0.254
+        interface_name: eth_servid
+    volumes:
+      - ./capturas:/capturas
+      - ./modulo4_firewall:/modulo4_firewall:ro
+
+  web:
+    build: ./infra/web
+    hostname: web
+    cap_add: [NET_ADMIN]
+    environment:
+      GATEWAY: 10.20.0.254
+    networks:
+      rede_servidores:
+        ipv4_address: 10.20.0.10
+    volumes:
+      - ./infra/web/site:/usr/share/nginx/html:ro
+      - ./infra/web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [firewall]
+
+  cliente:
+    build: ./infra/cliente
+    hostname: cliente
+    cap_add: [NET_ADMIN]
+    environment:
+      GATEWAY: 10.10.0.254
+    extra_hosts:
+      - "web:10.20.0.10"
+    networks:
+      rede_clientes:
+        ipv4_address: 10.10.0.10
+    depends_on: [firewall, web]
+
+  externo:
+    build: ./infra/cliente
+    hostname: externo
+    cap_add: [NET_ADMIN]
+    environment:
+      GATEWAY: 10.10.0.254
+    extra_hosts:
+      - "web:10.20.0.10"
+    networks:
+      rede_clientes:
+        ipv4_address: 10.10.0.66
+    depends_on: [firewall, web]
