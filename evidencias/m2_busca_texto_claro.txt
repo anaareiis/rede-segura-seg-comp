@@ -1,0 +1,8 @@
+
+== Busca na captura pelos dados que o Módulo 1 expôs ==
+POST /login  0 ocorrência(s)
+usuario=     0 ocorrência(s)
+S3nh         0 ocorrência(s)
+sessao=      0 ocorrência(s)
+Intranet     0 ocorrência(s)
+nginx/       0 ocorrência(s)
