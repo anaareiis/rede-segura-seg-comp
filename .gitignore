@@ -1,0 +1,28 @@
+# Chaves privadas e certificados gerados no laboratório (nunca versionar chave privada)
+*.key
+*.pem
+!modulo2_tls/README.md
+
+# Capturas grandes: versionar só os recortes usados como evidência
+capturas/*.pcapng
+!capturas/*_evidencia.pcap
+
+.env
+.DS_Store
+*.swp
+
+# LaTeX build artifacts
+relatorio/*.aux
+relatorio/*.fdb_latexmk
+relatorio/*.fls
+relatorio/*.log
+relatorio/*.out
+relatorio/*.synctex.gz
+slide/**/*.aux
+slide/**/*.log
+slide/**/*.nav
+slide/**/*.snm
+slide/**/*.toc
+slide/**/*.out
+slide/**/*.fdb_latexmk
+slide/**/*.fls
