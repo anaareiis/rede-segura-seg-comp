@@ -2,6 +2,11 @@
 set -e
 CONF=/etc/nginx/rede-segura
 
+# Porta 80: aplicação (cenário inseguro) ou redirecionamento para HTTPS.
+porta80=aplicacao
+[ "$REDIRECIONAR_HTTPS" = "sim" ] && porta80=redirecionamento
+ln -sf "$CONF/$porta80.inc" "$CONF/porta80.inc"
+
 if [ -f /certs/servidor.crt ]; then
   cp "$CONF/tls.conf" /etc/nginx/conf.d/tls.conf
 else

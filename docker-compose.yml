@@ -42,6 +42,7 @@ services:
     cap_add: [NET_ADMIN]
     environment:
       GATEWAY: 10.20.0.254
+      REDIRECIONAR_HTTPS: ${REDIRECIONAR_HTTPS:-nao}
     volumes:
       - ./modulo2_tls/certs/servidor:/certs:ro
     networks:
