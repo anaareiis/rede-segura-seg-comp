@@ -34,8 +34,8 @@ docker compose down              # derruba
 
 | Parte | O que mexer | Observação |
 |---|---|---|
-| Módulo 2 (TLS) | `infra/web/nginx.conf` (novo `server` em 443) e expor a porta 443; certificados montados como volume | a mesma requisição do `modulo1_http/demo.sh` serve de comparação |
-| Módulo 3 (autenticação/HMAC) | `infra/web/nginx.conf` (`location /restrito`) e arquivos em `modulo3_autenticacao/` | o `access.log` está em `/var/log/nginx/` no contêiner `web` |
+| Módulo 2 (TLS) | `infra/web/nginx/tls.conf` (443); certificados montados de `modulo2_tls/certs/servidor` | `REDIRECIONAR_HTTPS=sim` faz a porta 80 redirecionar |
+| Módulo 3 (autenticação/HMAC) | `infra/web/nginx/tls.conf` (`location /restrito`, só em HTTPS) e arquivos em `modulo3_autenticacao/` | o `access.log` está em `/var/log/nginx/` no contêiner `web` |
 | Módulo 4 (firewall) | criar `modulo4_firewall/regras.nft` | `infra/firewall/iniciar.sh` carrega esse arquivo automaticamente no lugar das regras base; para recarregar: `docker compose restart firewall`. Interfaces: `eth_clientes` e `eth_servid` |
 
 O site e o `nginx.conf` são copiados para a imagem do `web`: depois de
