@@ -4,6 +4,10 @@
 \usepackage[brazilian]{babel}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,backgrounds}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,frame=single,framesep=2pt}
 \usepackage[hidelinks]{hyperref}
 
 \begin{document}
@@ -32,9 +36,124 @@
 \end{abstract}
 
 \section{Introdução}            % responsável a definir
-\section{Arquitetura do Ambiente} % responsável a definir
+\section{Arquitetura do Ambiente} % Ana (Pessoa A)
+
+O ambiente simula a rede de uma pequena empresa e é descrito inteiramente em
+um arquivo Docker Compose, de modo que \texttt{docker compose up} o reconstrói
+do zero em qualquer máquina. São quatro contêineres Linux distribuídos em duas
+redes virtuais (Fig.~\ref{fig:topologia}): a \emph{rede de clientes}
+(10.10.0.0/24), com o \texttt{cliente} interno e uma máquina \texttt{externo}
+usada como origem não autorizada nos testes de firewall, e a \emph{rede de
+servidores} (10.20.0.0/24), com o servidor \texttt{web}.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  no/.style={draw,rounded corners=2pt,align=center,minimum width=1.9cm,minimum height=0.8cm,fill=white},
+  rede/.style={draw,dashed,rounded corners=4pt,inner sep=5pt}]
+  \node[no] (cli) {\textbf{cliente}\\10.10.0.10};
+  \node[no,below=0.35cm of cli] (ext) {\textbf{externo}\\10.10.0.66};
+  \node[no,right=0.65cm of cli,yshift=-0.58cm,minimum height=1.7cm] (fw)
+    {\textbf{firewall}\\nftables\\tcpdump/tshark\\.0.254 (ambas)};
+  \node[no,right=0.65cm of fw,minimum height=1.7cm] (web)
+    {\textbf{web}\\10.20.0.10\\:80/:443 Nginx\\:22 SSH\\:3306 interno};
+  \draw (cli.east) -- (fw.west |- cli.east);
+  \draw (ext.east) -- (fw.west |- ext.east);
+  \draw (fw.east) -- (web.west);
+  \begin{scope}[on background layer]
+    \node[rede,fit=(cli)(ext),label={[font=\scriptsize]above:rede\_clientes 10.10.0.0/24}] {};
+    \node[rede,fit=(web),label={[font=\scriptsize]above:rede\_servidores 10.20.0.0/24}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Topologia do ambiente. Todo o tráfego entre as redes atravessa o
+firewall, que também é o ponto de captura.}
+\label{fig:topologia}
+\end{figure}
+
+O contêiner \texttt{firewall} possui uma interface em cada rede
+(\texttt{eth\_clientes} e \texttt{eth\_servid}) e tem o encaminhamento IP
+habilitado. Os demais contêineres usam-no como rota padrão, o que foi
+verificado com \texttt{traceroute}: o caminho do cliente ao servidor passa
+por 10.10.0.254. Assim, o firewall concentra as duas funções que dependem de
+ver todo o tráfego: a filtragem com nftables (Módulo~4) e o monitoramento com
+tcpdump e tshark, a versão em linha de comando do Wireshark. As duas redes são
+do tipo \emph{internal} do Docker, sem rota para a internet nem para o
+hospedeiro, o que mantém os experimentos isolados.
+
+O servidor \texttt{web} executa o Nginx, que serve a aplicação em HTTP
+(porta~80) e em HTTPS (porta~443). Para dar ao firewall serviços que devem
+permanecer inacessíveis, o mesmo contêiner executa um servidor SSH real
+(dropbear, porta~22) e um serviço interno simulado na porta~3306, que
+representa um banco de dados. Os clientes dispõem de \texttt{curl},
+\texttt{openssl}, \texttt{nc} e \texttt{nmap} para os testes.
+
 \section{Mecanismos e Experimentos}
-\subsection{Módulo 1: HTTP sem criptografia}       % responsável a definir
+\subsection{Módulo 1: HTTP sem criptografia} % Ana (Pessoa A)
+
+A aplicação é a página de uma intranet com formulário de login, servida em
+HTTP puro. O \texttt{POST /login} devolve um cookie de sessão
+(\texttt{sessao}), como faria uma aplicação real. O script
+\texttt{modulo1\_http/demo.sh} inicia o tcpdump na interface
+\texttt{eth\_clientes} do firewall e, a partir do cliente, executa três
+requisições: a página inicial, o login com usuário e senha e um novo acesso
+com o cookie recebido. Em seguida, o tshark disseca a captura.
+
+O firewall faz o papel de qualquer equipamento intermediário (roteador,
+ponto de acesso, provedor) e, sem possuir nenhuma chave, recupera do tráfego
+tudo o que foi trocado. O dissector de formulários do Wireshark entrega as
+credenciais já decodificadas, e o \emph{Follow HTTP Stream} reconstrói a
+conversa (Fig.~\ref{fig:m1follow}):
+
+\begin{figure}[!t]
+\begin{lstlisting}
+$ tshark -r m1_http_login.pcap -Y urlencoded-form \
+    -T fields -e urlencoded-form.key -e urlencoded-form.value
+usuario,senha   ana.silva,S3nh@Secreta!
+
+$ tshark -r m1_http_login.pcap -q -z follow,http,ascii,1
+POST /login HTTP/1.1
+Host: web
+User-Agent: curl/8.14.1
+Content-Type: application/x-www-form-urlencoded
+
+usuario=ana.silva&senha=S3nh%40Secreta%21
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Set-Cookie: sessao=a1b2c3d4e5f6; Path=/
+
+<h1>Login recebido</h1><p>Bem-vindo a intranet.</p>
+\end{lstlisting}
+\caption{Login capturado no firewall e analisado com tshark.}
+\label{fig:m1follow}
+\end{figure}
+
+A Tabela~\ref{tab:m1} resume o que fica exposto. A senha passa apenas por
+codificação de URL, que é reversível e não oferece proteção. O cookie de
+sessão é tão sensível quanto a senha: quem o copia assume a sessão sem
+precisar dela. Além da leitura, o HTTP não autentica o servidor nem protege a
+integridade das mensagens, então um atacante na mesma posição poderia
+alterá-las ou se passar pelo servidor. O Módulo~2 repete a mesma sessão sobre
+TLS para comparação.
+
+\begin{table}[!t]
+\centering
+\caption{Informações expostas no tráfego HTTP}
+\label{tab:m1}
+\scriptsize
+\begin{tabular}{@{}p{2.3cm}p{2.2cm}p{3cm}@{}}
+\toprule
+\textbf{Informação} & \textbf{Onde aparece} & \textbf{Risco} \\
+\midrule
+Usuário e senha & corpo do POST & roubo de credenciais \\
+Cookie de sessão & cabeçalhos de cookie & sequestro de sessão \\
+Conteúdo das páginas & corpo das respostas & vazamento de dados \\
+Recurso, \texttt{Host}, \texttt{User-Agent} & requisição & perfil do usuário \\
+Versão do servidor & cabeçalho \texttt{Server} & busca de falhas conhecidas \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Módulo 2: TLS e certificados}           % responsável a definir
 \subsection{Módulo 3: Autenticação e HMAC}          % responsável a definir
 \subsection{Módulo 4: Firewall e monitoramento}     % responsável a definir

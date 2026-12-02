@@ -38,6 +38,9 @@ docker compose down              # derruba
 | Módulo 3 (autenticação/HMAC) | `infra/web/nginx.conf` (`location /restrito`) e arquivos em `modulo3_autenticacao/` | o `access.log` está em `/var/log/nginx/` no contêiner `web` |
 | Módulo 4 (firewall) | criar `modulo4_firewall/regras.nft` | `infra/firewall/iniciar.sh` carrega esse arquivo automaticamente no lugar das regras base; para recarregar: `docker compose restart firewall`. Interfaces: `eth_clientes` e `eth_servid` |
 
+O site e o `nginx.conf` são copiados para a imagem do `web`: depois de
+editá-los, rode `docker compose up -d --build web`.
+
 As regras base (`infra/firewall/regras_base.nft`) não filtram nada: o
 firewall só roteia. A filtragem de verdade é do Módulo 4.
 
@@ -46,5 +49,5 @@ firewall só roteia. A filtragem de verdade é do Módulo 4.
 | Serviço | Imagem | Ferramentas |
 |---|---|---|
 | `cliente`, `externo` | `alpine:3.20` | curl, openssl, nc, nmap, tcpdump, python3 |
-| `firewall` | `alpine:3.20` | nftables, tcpdump, conntrack |
+| `firewall` | `alpine:3.20` | nftables, tcpdump, tshark, conntrack |
 | `web` | `nginx:1.27-alpine` | Nginx, dropbear (SSH), socat (porta 3306) |
