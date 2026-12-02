@@ -43,9 +43,9 @@ ponto. Capturas salvas em `capturas/` com o nome `mN_<descricao>.pcap`.
 
 ## 3. Partes e critérios de aceite
 
-> Responsáveis a definir pelo grupo; "Pessoa A–D" são só rótulos das partes.
+> Pessoa A: Ana. Pessoa C: Marina. Pessoas B e D: a definir entre Gabriel e Pedro.
 
-### Pessoa A — infraestrutura e Módulo 1 (HTTP inseguro)
+### Pessoa A (Ana) — infraestrutura e Módulo 1 (HTTP inseguro)
 
 - `docker-compose.yml` com as duas redes e os quatro contêineres acima;
   imagens em `infra/`; `docker compose up` sobe tudo do zero.
@@ -68,7 +68,7 @@ ponto. Capturas salvas em `capturas/` com o nome `mN_<descricao>.pcap`.
   `openssl s_client` mostra a cadeia e o certificado. Comparação HTTP × HTTPS
   em tabela.
 
-### Pessoa C — Módulo 3 (autenticação e integridade)
+### Pessoa C (Marina) — Módulo 3 (autenticação e integridade)
 
 - Área protegida `/restrito` no Nginx (HTTP Basic com `htpasswd` bcrypt, só
   sobre HTTPS) ou pequena aplicação atrás do Nginx, se for mais clara.

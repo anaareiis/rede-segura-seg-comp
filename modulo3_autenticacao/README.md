@@ -1,6 +1,6 @@
 # Módulo 3 — Autenticação e integridade
 
-**Responsável:** Pessoa C — _a definir_
+**Responsável:** Pessoa C — Marina Pimentel Moreno (222014071)
 
 ## Objetivo (roteiro)
 

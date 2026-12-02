@@ -12,16 +12,15 @@ não protegidos nas camadas de aplicação, transporte e rede.
 
 ## Equipe e divisão do trabalho
 
-> **Divisão a definir pelo grupo.** As partes abaixo seguem os módulos do
-> roteiro; os responsáveis serão preenchidos quando o grupo decidir.
+> Pessoas B e D ainda a definir entre Gabriel e Pedro.
 
-- **Pessoa A - _a definir_:** topologia e `docker-compose.yml` (infraestrutura
+- **Pessoa A - Ana Luísa Reis Nascente (211045688):** topologia e `docker-compose.yml` (infraestrutura
   comum) e Módulo 1 — serviço HTTP sem criptografia, captura e análise do
   tráfego em texto claro.
 - **Pessoa B - _a definir_:** Módulo 2 — CA de laboratório, certificado do
   servidor, HTTPS com TLS no Nginx, análise do handshake e validação do
   certificado.
-- **Pessoa C - _a definir_:** Módulo 3 — autenticação de usuários na área
+- **Pessoa C - Marina Pimentel Moreno (222014071):** Módulo 3 — autenticação de usuários na área
   protegida e verificação de integridade com HMAC (mensagem íntegra ×
   adulterada).
 - **Pessoa D - _a definir_:** Módulo 4 — política de segurança, regras

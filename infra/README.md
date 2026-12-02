@@ -1,6 +1,6 @@
 # Infraestrutura e topologia
 
-**Responsável:** Pessoa A — _a definir_
+**Responsável:** Pessoa A — Ana Luísa Reis Nascente (211045688)
 
 ## Objetivo (roteiro)
 
