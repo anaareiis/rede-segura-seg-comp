@@ -43,7 +43,7 @@ ponto. Capturas salvas em `capturas/` com o nome `mN_<descricao>.pcap`.
 
 ## 3. Partes e critérios de aceite
 
-> Pessoa A: Ana. Pessoa C: Marina. Pessoas B e D: a definir entre Gabriel e Pedro.
+> Pessoa A: Ana. Pessoa B: Gabriel. Pessoa C: Marina. Pessoa D: Pedro.
 
 ### Pessoa A (Ana) — infraestrutura e Módulo 1 (HTTP inseguro)
 
@@ -57,7 +57,7 @@ ponto. Capturas salvas em `capturas/` com o nome `mN_<descricao>.pcap`.
 - **Entrega cedo (prioridade):** o compose precisa estar na `main` primeiro,
   porque os outros módulos dependem dele. Até lá, cada um testa localmente.
 
-### Pessoa B — Módulo 2 (TLS e certificados)
+### Pessoa B (Gabriel) — Módulo 2 (TLS e certificados)
 
 - CA de laboratório com OpenSSL e certificado do servidor assinado por ela
   (SAN `web` e `10.20.0.10`); script em `modulo2_tls/gerar_certificados.sh`.
@@ -79,7 +79,7 @@ ponto. Capturas salvas em `capturas/` com o nome `mN_<descricao>.pcap`.
   e sem credencial (401), com o `access.log`; saída do HMAC antes e depois da
   alteração.
 
-### Pessoa D — Módulo 4 (firewall, controle de acesso e monitoramento)
+### Pessoa D (Pedro) — Módulo 4 (firewall, controle de acesso e monitoramento)
 
 - Política hipotética escrita primeiro (ex.: clientes só acessam 443 do web;
   80 só redireciona; SSH só a partir do IP de administração; banco 3306 nunca

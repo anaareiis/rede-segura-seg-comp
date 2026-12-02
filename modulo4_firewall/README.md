@@ -1,6 +1,6 @@
 # Módulo 4 — Firewall, controle de acesso e monitoramento
 
-**Responsável:** Pessoa D — _a definir_
+**Responsável:** Pessoa D — Pedro de Paula Campos (231036050)
 
 ## Objetivo (roteiro)
 

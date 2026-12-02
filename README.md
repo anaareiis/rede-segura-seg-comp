@@ -12,18 +12,16 @@ não protegidos nas camadas de aplicação, transporte e rede.
 
 ## Equipe e divisão do trabalho
 
-> Pessoas B e D ainda a definir entre Gabriel e Pedro.
-
 - **Pessoa A - Ana Luísa Reis Nascente (211045688):** topologia e `docker-compose.yml` (infraestrutura
   comum) e Módulo 1 — serviço HTTP sem criptografia, captura e análise do
   tráfego em texto claro.
-- **Pessoa B - _a definir_:** Módulo 2 — CA de laboratório, certificado do
+- **Pessoa B - Gabriel de Sousa (211056000):** Módulo 2 — CA de laboratório, certificado do
   servidor, HTTPS com TLS no Nginx, análise do handshake e validação do
   certificado.
 - **Pessoa C - Marina Pimentel Moreno (222014071):** Módulo 3 — autenticação de usuários na área
   protegida e verificação de integridade com HMAC (mensagem íntegra ×
   adulterada).
-- **Pessoa D - _a definir_:** Módulo 4 — política de segurança, regras
+- **Pessoa D - Pedro de Paula Campos (231036050):** Módulo 4 — política de segurança, regras
   nftables, logs de bloqueio e testes de conexões permitidas e bloqueadas.
 
 Relatório: _a definir_. Slides e roteiro da demonstração: _a definir_.

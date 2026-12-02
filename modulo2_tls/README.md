@@ -1,6 +1,6 @@
 # Módulo 2 — Criptografia, certificados e comunicação segura
 
-**Responsável:** Pessoa B — _a definir_
+**Responsável:** Pessoa B — Gabriel de Sousa (211056000)
 
 ## Objetivo (roteiro)
 
