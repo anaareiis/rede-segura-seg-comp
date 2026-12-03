@@ -12,11 +12,11 @@ tcp.stream	tls.handshake.extensions.supported_version	tls.handshake.ciphersuite
 2	0x0304	0x1302
 
 == Registros TLS da primeira conexão ==
-    4   0.001475   10.10.0.10 → 10.20.0.10   TLSv1 583 Client Hello (SNI=web)
-    6   0.003156   10.20.0.10 → 10.10.0.10   TLSv1.3 1532 Server Hello, Change Cipher Spec, Application Data, Application Data, Application Data, Application Data
-    8   0.003637   10.10.0.10 → 10.20.0.10   TLSv1.3 146 Change Cipher Spec, Application Data
-    9   0.003740   10.20.0.10 → 10.10.0.10   TLSv1.3 353 Application Data
-   10   0.003767   10.20.0.10 → 10.10.0.10   TLSv1.3 353 Application Data
-   11   0.003797   10.10.0.10 → 10.20.0.10   TLSv1.3 155 Application Data
-   12   0.004004   10.20.0.10 → 10.10.0.10   TLSv1.3 750 Application Data
-   13   0.004170   10.10.0.10 → 10.20.0.10   TLSv1.3 90 Application Data
+    4   0.005434   10.10.0.10 → 10.20.0.10   TLSv1 583 Client Hello (SNI=web)
+    6   0.009303   10.20.0.10 → 10.10.0.10   TLSv1.3 1565 Server Hello, Change Cipher Spec, Application Data, Application Data, Application Data, Application Data
+    8   0.010849   10.10.0.10 → 10.20.0.10   TLSv1.3 146 Change Cipher Spec, Application Data
+    9   0.011252   10.20.0.10 → 10.10.0.10   TLSv1.3 353 Application Data
+   10   0.011329   10.10.0.10 → 10.20.0.10   TLSv1.3 155 Application Data
+   11   0.011361   10.20.0.10 → 10.10.0.10   TLSv1.3 353 Application Data
+   12   0.011649   10.20.0.10 → 10.10.0.10   TLSv1.3 750 Application Data
+   14   0.012079   10.10.0.10 → 10.20.0.10   TLSv1.3 90 Application Data

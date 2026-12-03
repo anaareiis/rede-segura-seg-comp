@@ -1,0 +1,11 @@
+=== 3. Executando bateria de testes ===
+cliente -> web:443 (HTTPS)                         | Esperado: PASSOU    | Obtido: PASSOU
+cliente -> web:80  (HTTP)                          | Esperado: PASSOU    | Obtido: PASSOU
+cliente -> web     (ICMP ping)                     | Esperado: PASSOU    | Obtido: PASSOU
+admin   -> web:22  (SSH)                           | Esperado: PASSOU    | Obtido: PASSOU
+cliente -> web:22  (SSH)                           | Esperado: BLOQUEADO | Obtido: BLOQUEADO
+cliente -> web:3306 (Banco)                        | Esperado: BLOQUEADO | Obtido: BLOQUEADO
+admin   -> web:443 (HTTPS)                         | Esperado: BLOQUEADO | Obtido: BLOQUEADO
+externo -> web:443 (HTTPS)                         | Esperado: BLOQUEADO | Obtido: BLOQUEADO
+externo -> web:80  (HTTP)                          | Esperado: BLOQUEADO | Obtido: BLOQUEADO
+externo -> web:3306 (Banco)                        | Esperado: BLOQUEADO | Obtido: BLOQUEADO

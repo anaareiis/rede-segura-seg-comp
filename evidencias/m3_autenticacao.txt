@@ -1,0 +1,5 @@
+Origem das requisições: contêiner cliente
+HTTPS / Senha correta       esperado: 200 | obtido: 200
+HTTPS / Senha errada        esperado: 401 | obtido: 401
+HTTPS / Sem credencial      esperado: 401 | obtido: 401
+HTTP / Sem credencial       esperado: 404 | obtido: 404

@@ -1,0 +1,9 @@
+== HMAC-SHA256 com chave compartilhada ==
+Tag enviada: 95a17086c85b55d93d4f3806a2a70a8771d201c8ebbe71e0f953907d8fea96d9
+pedido=42;valor=100 + tag enviada: ACEITA
+pedido=42;valor=900 + mesma tag: REJEITADA
+
+== Comparação com SHA-256 sem chave ==
+SHA-256 da mensagem original: 9278bcf1563f3c61fc63a8ec6a0ce9490a9167b6b7c91e9a236ff44ffe59d42f
+SHA-256 recalculado após a alteração: 8a6a7da6a26763ecc01c7108a61b959e5ac1ea1b42904132af21ce73be1d1a6b
+Mensagem alterada + hash substituído: ACEITA

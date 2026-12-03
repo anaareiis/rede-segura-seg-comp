@@ -33,3 +33,4 @@ slide/**/*.fls
 
 # PDF do relatório: versionar só a versão final (git add -f)
 relatorio/relatorio.pdf
+slide/**/*.vrb

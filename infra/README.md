@@ -9,6 +9,7 @@ seguindo o contrato da seção 2 de [`docs/planejamento/PLANO.md`](../docs/plane
    rede_clientes 10.10.0.0/24                 rede_servidores 10.20.0.0/24
  ┌─────────────────────┐   ┌──────────────────────────┐   ┌──────────────────────┐
  │ cliente  10.10.0.10 ├───┤ eth_clientes 10.10.0.254 │   │ web  10.20.0.10      │
+ │ admin    10.10.0.50 │   │                          │   │                      │
  │ externo  10.10.0.66 ├───┤ firewall (nftables,      ├───┤ :80   Nginx HTTP     │
  └─────────────────────┘   │ tcpdump)                 │   │ :22   SSH (dropbear) │
                            │ eth_servid   10.20.0.254 │   │ :3306 banco simulado │
@@ -26,7 +27,7 @@ seguindo o contrato da seção 2 de [`docs/planejamento/PLANO.md`](../docs/plane
 ```bash
 docker compose up -d --build     # sobe tudo do zero
 docker compose ps                # 4 contêineres "Up"
-docker compose exec cliente traceroute -n web   # 10.10.0.254 -> 10.20.0.10
+docker compose exec cliente ip route            # default via 10.10.0.254
 docker compose down              # derruba
 ```
 
@@ -41,6 +42,9 @@ docker compose down              # derruba
 O site e o `nginx.conf` são copiados para a imagem do `web`: depois de
 editá-los, rode `docker compose up -d --build web`.
 
+O `admin` (10.10.0.50) é a estação de administração: pela política do
+Módulo 4, é a única que pode abrir SSH no servidor.
+
 As regras base (`infra/firewall/regras_base.nft`) não filtram nada: o
 firewall só roteia. A filtragem de verdade é do Módulo 4.
 
@@ -48,6 +52,6 @@ firewall só roteia. A filtragem de verdade é do Módulo 4.
 
 | Serviço | Imagem | Ferramentas |
 |---|---|---|
-| `cliente`, `externo` | `alpine:3.20` | curl, openssl, nc, nmap, tcpdump, python3 |
+| `cliente`, `admin`, `externo` | `alpine:3.20` | curl, openssl, nc, nmap, tcpdump, python3 |
 | `firewall` | `alpine:3.20` | nftables, tcpdump, tshark, conntrack |
 | `web` | `nginx:1.27-alpine` | Nginx, dropbear (SSH), socat (porta 3306) |
