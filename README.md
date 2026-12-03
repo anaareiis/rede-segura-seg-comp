@@ -24,8 +24,9 @@ não protegidos nas camadas de aplicação, transporte e rede.
 - **Pessoa D - Pedro de Paula Campos (231036050):** Módulo 4 — política de segurança, regras
   nftables, logs de bloqueio e testes de conexões permitidas e bloqueadas.
 
-Relatório: _a definir_. Slides e roteiro da demonstração: _a definir_.
-Revisão final e ensaio: todo o grupo.
+Relatório e slides: cada pessoa escreveu a parte do seu módulo; as partes
+gerais e a integração foram fechadas nos ajustes finais. Revisão final e
+ensaio: todo o grupo.
 
 Integrantes: Ana Luísa Reis Nascente (211045688), Gabriel de Sousa
 (211056000), Marina Pimentel Moreno (222014071) e Pedro de Paula Campos
@@ -39,10 +40,10 @@ critérios de aceite de cada módulo, está em
 
 | Produto | Onde está | Status |
 |---|---|---|
-| 1. Ambiente implementado | `docker-compose.yml`, `infra/`, `moduloN_*/` | infra e Módulos 1 e 2 prontos |
-| Evidências (capturas, logs, saídas) | `capturas/`, `evidencias/` | a fazer |
-| 2. Relatório técnico (IEEE, até 10 páginas) | `relatorio/relatorio.pdf` | a fazer |
-| 3. Apresentação (15 min + 5 de perguntas, ≥ 3 experimentos) | `slide/` | a fazer |
+| 1. Ambiente implementado | `docker-compose.yml`, `infra/`, `moduloN_*/` | pronto (4 módulos) |
+| Evidências (capturas, logs, saídas) | `capturas/`, `evidencias/` | pronto |
+| 2. Relatório técnico (IEEE, até 10 páginas) | `relatorio/relatorio.pdf` | pronto |
+| 3. Apresentação (15 min + 5 de perguntas, ≥ 3 experimentos) | `slide/apresentacao/apresentacao.pdf` e `slide/roteiro_apresentacao.md` | pronto |
 
 ## Estrutura do projeto
 
@@ -57,7 +58,7 @@ rede-segura-seg-comp/
 |-- evidencias/            # saídas de terminal, logs e prints
 |-- docs/planejamento/     # plano, contrato da topologia e critérios de aceite
 |-- relatorio/             # relatório em LaTeX (IEEEtran)
-|-- slide/                 # apresentação
+|-- slide/                 # apresentação (Beamer) e conteúdo por módulo
 `-- README.md
 ```
 
@@ -66,22 +67,33 @@ pelo roteiro, os comandos de reprodução e os resultados.
 
 ## Execução
 
-Requisitos: Docker com o plugin Compose (v2).
+Requisitos: Linux com Docker e o plugin Compose (v2), OpenSSL e Bash.
+No Docker Desktop (Windows/macOS) o tráfego entre as duas redes internas
+pode não passar pelo firewall; veja a nota em `modulo4_firewall/README.md`.
 
 ```bash
-docker compose up -d --build          # sobe cliente, externo, firewall e web
-bash modulo1_http/demo.sh             # Módulo 1: captura do HTTP em texto claro
-bash modulo2_tls/demo.sh              # Módulo 2: HTTPS e validação do certificado
-bash modulo3_autenticacao/demo.sh     # Módulo 3: autenticação e HMAC
-docker compose exec cliente bash      # shell no cliente para testes manuais
-docker compose down                   # derruba o ambiente
+bash modulo2_tls/gerar_certificados.sh  # CA do laboratório e certificado do web
+docker compose up -d --build            # sobe cliente, admin, externo, firewall e web
+bash modulo1_http/demo.sh               # Módulo 1: captura do HTTP em texto claro
+bash modulo2_tls/demo.sh                # Módulo 2: HTTPS e validação do certificado
+bash modulo3_autenticacao/demo.sh       # Módulo 3: autenticação e HMAC
+bash modulo4_firewall/demo.sh           # Módulo 4: conexões permitidas e bloqueadas
+docker compose exec cliente bash        # shell no cliente para testes manuais
+docker compose down                     # derruba o ambiente
 ```
+
+O firewall sobe com as regras do Módulo 4 (`modulo4_firewall/regras.nft`).
+Os Módulos 1 a 3 funcionam com elas ativas, porque usam só o tráfego que a
+política permite (cliente → web nas portas 80 e 443).
+
+Todas as evidências versionadas em `capturas/` e `evidencias/` foram geradas
+nessa sequência, numa só execução do ambiente completo.
 
 Topologia e onde cada módulo se encaixa: [infra/README.md](infra/README.md).
 
 ## Fluxo de trabalho com git
 
 Uma branch por parte (`feat/infra-modulo1-http`, `feat/modulo2-tls`,
-`feat/modulo3-autenticacao`, `feat/modulo4-firewall`), além de `relatorio`
-e `slides`, cada uma integrada à `main` por pull request depois de testada
-no ambiente.
+`feat/modulo3-autenticacao`, `feat/modulo4-firewall`), integradas à `main`
+depois de testadas no ambiente, e uma branch `ajustes-finais` com a
+integração dos quatro módulos, o relatório e os slides.

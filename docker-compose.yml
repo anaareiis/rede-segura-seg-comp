@@ -75,3 +75,18 @@ services:
       rede_clientes:
         ipv4_address: 10.10.0.66
     depends_on: [firewall, web]
+
+  # Estação de administração: único IP que a política do Módulo 4 deixa
+  # abrir SSH no servidor.
+  admin:
+    build: ./infra/cliente
+    hostname: admin
+    cap_add: [NET_ADMIN]
+    environment:
+      GATEWAY: 10.10.0.254
+    extra_hosts:
+      - "web:10.20.0.10"
+    networks:
+      rede_clientes:
+        ipv4_address: 10.10.0.50
+    depends_on: [firewall, web]

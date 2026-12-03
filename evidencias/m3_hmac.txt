@@ -1,5 +1,5 @@
 == HMAC-SHA256 com chave compartilhada ==
-Tag enviada: 5e07ae0d976988910eb9a8bb5344809da9512cadac783d0b5fe92c1801339c2c
+Tag enviada: 95a17086c85b55d93d4f3806a2a70a8771d201c8ebbe71e0f953907d8fea96d9
 pedido=42;valor=100 + tag enviada: ACEITA
 pedido=42;valor=900 + mesma tag: REJEITADA
 

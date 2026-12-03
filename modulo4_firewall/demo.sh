@@ -29,10 +29,12 @@ echo "=== 3. Executando bateria de testes ===" | tee evidencias/m4_testes_conexo
   testar "cliente -> web:443 (HTTPS)"        "PASSOU"    docker compose exec -T cliente curl -sk --max-time 3 https://10.20.0.10
   testar "cliente -> web:80  (HTTP)"         "PASSOU"    docker compose exec -T cliente curl -s --max-time 3 http://10.20.0.10
   testar "cliente -> web     (ICMP ping)"    "PASSOU"    docker compose exec -T cliente ping -c 2 -W 2 10.20.0.10
+  testar "admin   -> web:22  (SSH)"          "PASSOU"    docker compose exec -T admin nc -zv -w 2 10.20.0.10 22
 
   # Bloqueados
   testar "cliente -> web:22  (SSH)"          "BLOQUEADO" docker compose exec -T cliente nc -zv -w 2 10.20.0.10 22
   testar "cliente -> web:3306 (Banco)"       "BLOQUEADO" docker compose exec -T cliente nc -zv -w 2 10.20.0.10 3306
+  testar "admin   -> web:443 (HTTPS)"        "BLOQUEADO" docker compose exec -T admin curl -sk --max-time 3 https://10.20.0.10
   testar "externo -> web:443 (HTTPS)"        "BLOQUEADO" docker compose exec -T externo curl -sk --max-time 3 https://10.20.0.10
   testar "externo -> web:80  (HTTP)"         "BLOQUEADO" docker compose exec -T externo curl -s --max-time 3 http://10.20.0.10
   testar "externo -> web:3306 (Banco)"       "BLOQUEADO" docker compose exec -T externo nc -zv -w 2 10.20.0.10 3306

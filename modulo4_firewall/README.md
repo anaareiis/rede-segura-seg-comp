@@ -36,7 +36,8 @@ A filtragem foi implementada na chain `forward` do `nftables` no contêiner
   servidores.
 - **P5 — Proteção de serviços internos e administrativos:** o banco de dados
   simulado (TCP `3306`) não pode ser acessado da rede de clientes; o SSH (TCP
-  `22`) é restrito a um IP administrativo dedicado (`10.10.0.50`), ficando
+  `22`) é restrito a um IP administrativo dedicado (`10.10.0.50`, contêiner
+  `admin`), ficando
   indisponível para `cliente` e `externo`.
 - **P6 — Diagnóstico controlado:** apenas `cliente` pode enviar ICMP
   *echo-request* (`ping`) ao `web`, limitado a `2/second` para evitar abuso.
@@ -106,8 +107,10 @@ docker compose exec firewall nft flush ruleset
 | HTTPS | `cliente` → `web:443` | PASSOU | PASSOU |
 | HTTP | `cliente` → `web:80` | PASSOU | PASSOU |
 | Diagnóstico ICMP | `cliente` → `web` (`ping`) | PASSOU | PASSOU |
+| SSH administrativo | `admin` → `web:22` | PASSOU | PASSOU |
 | SSH | `cliente` → `web:22` | BLOQUEADO | BLOQUEADO |
 | Banco simulado | `cliente` → `web:3306` | BLOQUEADO | BLOQUEADO |
+| HTTPS pela estação de administração | `admin` → `web:443` | BLOQUEADO | BLOQUEADO |
 | HTTPS não autorizado | `externo` → `web:443` | BLOQUEADO | BLOQUEADO |
 | HTTP não autorizado | `externo` → `web:80` | BLOQUEADO | BLOQUEADO |
 | Banco não autorizado | `externo` → `web:3306` | BLOQUEADO | BLOQUEADO |

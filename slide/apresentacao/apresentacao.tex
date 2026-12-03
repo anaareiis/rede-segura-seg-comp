@@ -1,0 +1,362 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+\usetheme[progressstyle=movingCircCnt]{Feather}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english,brazil]{babel}
+\usepackage{lmodern}
+\usepackage{helvet}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds}
+
+\definecolor{unbblue}{RGB}{0,51,102}
+\definecolor{unbgreen}{RGB}{33,140,33}
+\definecolor{softgreen}{RGB}{230,244,230}
+\definecolor{softblue}{RGB}{225,234,245}
+\definecolor{softred}{RGB}{250,228,228}
+\setbeamercolor{alerted text}{fg=unbgreen}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamertemplate{itemize item}{\color{unbgreen}$\blacktriangleright$}
+\setbeamertemplate{itemize subitem}{\color{unbgreen}$\bullet$}
+
+\title[Rede com Políticas de Segurança]{\textbf{Ambiente de Rede Virtual\\com Políticas de Segurança}}
+\subtitle[CIC0201]{Trabalho de Implementação 3 -- CIC0201}
+\author[Grupo]{Ana Luísa Reis Nascente \and Gabriel de Sousa\\Marina Pimentel Moreno \and Pedro de Paula Campos}
+\institute[]{Segurança Computacional\\Universidade de Brasília}
+\date{dezembro de 2026}
+
+\tikzset{
+  no/.style={draw=unbblue, rounded corners=2pt, fill=softgreen, align=center,
+    minimum width=22mm, minimum height=9mm, font=\footnotesize},
+  rede/.style={draw=unbblue, dashed, rounded corners=4pt, inner sep=6pt},
+}
+
+% Terminal: bloco de saída de comando
+\newenvironment{terminal}{\begin{block}{}\scriptsize\ttfamily}{\end{block}}
+
+\begin{document}
+
+{\1
+\begin{frame}[plain,noframenumbering]
+  \titlepage
+\end{frame}}
+
+% ---------------------------------------------------------------- Introdução
+\section{Introdução}
+\begin{frame}{Objetivo}{Proteger a rede em várias camadas e medir a diferença}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.5\textwidth}
+      \begin{itemize}
+        \item Pequena rede corporativa \textbf{virtual e isolada}.
+        \item Cada mecanismo comparado com o cenário \textbf{sem} ele.
+        \item Evidências: capturas \texttt{.pcap}, logs e saídas de terminal.
+        \item Tudo reproduzível: \texttt{docker compose up} + um script por módulo.
+      \end{itemize}
+    \column{0.46\textwidth}
+      \footnotesize
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        \textbf{Módulo} & \textbf{Camada / mecanismo} \\
+        \midrule
+        1 & HTTP sem proteção (base) \\
+        2 & Transporte: TLS e certificados \\
+        3 & Aplicação: autenticação e HMAC \\
+        4 & Rede: firewall nftables \\
+        \bottomrule
+      \end{tabular}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Arquitetura}{Todo o tráfego passa pelo firewall, que também é o ponto de captura}
+  \centering
+  \begin{tikzpicture}
+    \node[no] (cli) {\textbf{cliente}\\10.10.0.10};
+    \node[no,below=3mm of cli] (adm) {\textbf{admin}\\10.10.0.50};
+    \node[no,below=3mm of adm] (ext) {\textbf{externo}\\10.10.0.66};
+    \node[no,right=18mm of adm,minimum height=24mm,fill=softblue] (fw)
+      {\textbf{firewall}\\nftables\\tcpdump / tshark\\.0.254 nas duas redes};
+    \node[no,right=18mm of fw,minimum height=24mm] (web)
+      {\textbf{web} 10.20.0.10\\:80 / :443 Nginx\\:22 SSH\\:3306 banco simulado};
+    \draw[thick] (cli.east) -- ++(4mm,0) |- ([yshift=6mm]fw.west);
+    \draw[thick] (adm.east) -- (fw.west);
+    \draw[thick] (ext.east) -- ++(4mm,0) |- ([yshift=-6mm]fw.west);
+    \draw[thick] (fw.east) -- (web.west);
+    \begin{scope}[on background layer]
+      \node[rede,fit=(cli)(adm)(ext),label={[font=\scriptsize]above:rede\_clientes 10.10.0.0/24}] {};
+      \node[rede,fit=(web),label={[font=\scriptsize]above:rede\_servidores 10.20.0.0/24}] {};
+    \end{scope}
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \footnotesize Docker Compose, redes \texttt{internal} (sem internet). Os demais
+  contêineres usam o firewall como rota padrão.
+\end{frame}
+
+% ---------------------------------------------------------------- Módulo 1
+\section{Módulo 1}
+\begin{frame}[fragile]{Módulo 1 -- HTTP sem criptografia}{Experimento 1: login capturado no firewall}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.4\textwidth}
+      \begin{itemize}
+        \item Intranet com formulário de login em HTTP.
+        \item Cliente: página $\rightarrow$ \texttt{POST /login} $\rightarrow$ acesso com cookie.
+        \item O firewall captura \textbf{sem nenhuma chave}.
+      \end{itemize}
+      \vspace{2mm}
+      \alert{\texttt{bash modulo1\_http/demo.sh}}
+    \column{0.56\textwidth}
+\begin{terminal}
+\$ tshark -Y urlencoded-form ...\\
+usuario,senha \ \ ana.silva,S3nh@Secreta!\\[2mm]
+POST /login HTTP/1.1\\
+Host: web\\
+usuario=ana.silva\&senha=S3nh\%40Secreta\%21\\
+HTTP/1.1 200 OK\\
+Server: nginx/1.27.5\\
+Set-Cookie: sessao=a1b2c3d4e5f6
+\end{terminal}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Módulo 1 -- O que um observador da rede vê}
+  \centering\small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Informação} & \textbf{Onde aparece} & \textbf{Risco} \\
+    \midrule
+    Usuário e senha & corpo do POST & roubo de credenciais \\
+    Cookie de sessão & \texttt{Set-Cookie} / \texttt{Cookie} & sequestro de sessão sem a senha \\
+    Conteúdo das páginas & corpo das respostas & vazamento de dados \\
+    \texttt{Host}, \texttt{User-Agent}, recurso & requisição & perfil do usuário \\
+    \texttt{Server: nginx/1.27.5} & resposta & busca de falhas conhecidas \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{4mm}
+  \raggedright\footnotesize
+  A codificação de URL não protege nada. E o HTTP não tem integridade nem
+  autenticação do servidor: quem está no meio também pode \textbf{alterar} a resposta.
+\end{frame}
+
+% ---------------------------------------------------------------- Módulo 2
+\section{Módulo 2}
+\begin{frame}{Módulo 2 -- TLS e certificados}{CA de laboratório e HTTPS no Nginx}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \begin{itemize}
+        \item CA própria (OpenSSL) assina o certificado do servidor:
+          SAN \texttt{web} e \texttt{10.20.0.10}.
+        \item A chave da CA \textbf{nunca} vai para o servidor.
+        \item Nginx: só TLS 1.2 / 1.3, ECDHE + AEAD.
+        \item Porta 80 redireciona para 443 (301).
+      \end{itemize}
+    \column{0.48\textwidth}
+      \begin{block}{Validação do certificado}
+        \footnotesize
+        \begin{itemize}
+          \item \texttt{curl --cacert ca.crt} $\rightarrow$ conexão aceita
+          \item sem a CA $\rightarrow$ \texttt{curl: (60)} recusada
+          \item nome fora do certificado $\rightarrow$ recusada
+          \item TLS 1.1 $\rightarrow$ alerta \emph{protocol version}
+        \end{itemize}
+      \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Módulo 2 -- O mesmo login, agora em HTTPS}{Experimento 2: \texttt{bash modulo2\_tls/demo.sh}}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.52\textwidth}
+\begin{terminal}
+10.10.0.10 -> 10.20.0.10 \ Client Hello (SNI=web)\\
+10.20.0.10 -> 10.10.0.10 \ Server Hello,\\
+\hspace*{3.2cm}Application Data\\
+10.10.0.10 -> 10.20.0.10 \ Application Data\\[2mm]
+busca por usuário, senha e cookie: 0 ocorrências
+\end{terminal}
+    \column{0.44\textwidth}
+      \footnotesize
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        & \textbf{HTTP} & \textbf{HTTPS} \\
+        \midrule
+        Credenciais, páginas & legíveis & cifradas \\
+        SNI, IPs, tamanhos & visíveis & visíveis \\
+        Autentica servidor & não & sim \\
+        Integridade & não & AEAD \\
+        \bottomrule
+      \end{tabular}
+  \end{columns}
+  \vspace{3mm}
+  \footnotesize TLS 1.3 com \texttt{TLS\_AES\_256\_GCM\_SHA384}. Até o certificado vai cifrado.
+\end{frame}
+
+% ---------------------------------------------------------------- Módulo 3
+\section{Módulo 3}
+\begin{frame}{Módulo 3 -- Autenticação}{Área \texttt{/restrito}: HTTP Basic com bcrypt, só sobre HTTPS}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.5\textwidth}
+      \small
+      \begin{tabular}{@{}lc@{}}
+        \toprule
+        \textbf{Tentativa (cliente $\rightarrow$ web)} & \textbf{Resposta} \\
+        \midrule
+        HTTPS, senha correta & \alert{200} \\
+        HTTPS, senha errada & 401 \\
+        HTTPS, sem credencial & 401 \\
+        HTTP & 404 \\
+        \bottomrule
+      \end{tabular}
+    \column{0.46\textwidth}
+      \begin{itemize}
+        \item Senha guardada como hash bcrypt (\texttt{htpasswd}).
+        \item O log do Nginx registra origem, usuário e código de cada tentativa.
+        \item Sem TLS, a senha iria em Base64: legível como no Módulo 1.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Módulo 3 -- Integridade com HMAC}{Experimento 3: \texttt{bash modulo3\_autenticacao/demo.sh}}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.55\textwidth}
+      \footnotesize
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        \textbf{Mensagem} & \textbf{Conferida com} & \textbf{Resultado} \\
+        \midrule
+        \texttt{valor=100} & tag HMAC original & aceita \\
+        \texttt{valor=900} & mesma tag HMAC & \alert{rejeitada} \\
+        \texttt{valor=900} & SHA-256 recalculado & aceita \\
+        \bottomrule
+      \end{tabular}
+    \column{0.41\textwidth}
+      \begin{itemize}
+        \item HMAC-SHA256 com chave secreta compartilhada.
+        \item Mudar 1 byte invalida a tag.
+        \item Um hash sem chave qualquer um recalcula: detecta erro, não ataque.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- Módulo 4
+\section{Módulo 4}
+\begin{frame}{Módulo 4 -- Política de segurança}{Bloqueio por padrão e menor privilégio}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item[P1] Todo o resto: \textbf{drop + log}.
+        \item[P2] Respostas de conexões aceitas passam.
+        \item[P3] Só o \texttt{cliente} acessa a aplicação (80, 443).
+        \item[P4] O \texttt{externo} não alcança nada.
+        \item[P5] Banco (3306) nunca; SSH só do \texttt{admin}.
+        \item[P6] \emph{Ping} do \texttt{cliente}, até 2/s.
+      \end{itemize}
+    \column{0.5\textwidth}
+      \scriptsize
+      \begin{tabular}{@{}clc@{}}
+        \toprule
+        \textbf{\#} & \textbf{Regra (cadeia forward, policy drop)} & \textbf{P} \\
+        \midrule
+        1 & estabelecida / relacionada $\rightarrow$ aceita & 2 \\
+        2 & inválida $\rightarrow$ log + drop & 2 \\
+        3 & origem \texttt{externo} $\rightarrow$ log + drop & 4 \\
+        4 & \texttt{cliente} $\rightarrow$ web:80,443 $\rightarrow$ aceita & 3 \\
+        5 & \texttt{admin} $\rightarrow$ web:22 $\rightarrow$ aceita & 5 \\
+        6 & \texttt{cliente} ICMP 2/s $\rightarrow$ aceita & 6 \\
+        7 & $\ast$ $\rightarrow$ web:3306 $\rightarrow$ log + drop & 5 \\
+        8 & $\ast$ $\rightarrow$ web:22 $\rightarrow$ log + drop & 5 \\
+        9 & resto $\rightarrow$ log + drop & 1 \\
+        \bottomrule
+      \end{tabular}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Módulo 4 -- Conexões permitidas e bloqueadas}{Experimento 4: \texttt{bash modulo4\_firewall/demo.sh}}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+      \footnotesize
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        \textbf{Origem $\rightarrow$ destino} & \textbf{Resultado} \\
+        \midrule
+        \texttt{cliente} $\rightarrow$ 443, 80, ping & passa \\
+        \texttt{admin} $\rightarrow$ 22 & passa \\
+        \texttt{cliente} $\rightarrow$ 22, 3306 & bloqueado \\
+        \texttt{admin} $\rightarrow$ 443 & bloqueado \\
+        \texttt{externo} $\rightarrow$ 443, 80, 3306 & bloqueado \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{2mm}
+      \alert{10 de 10 testes como esperado.}
+    \column{0.5\textwidth}
+\begin{terminal}
+[FW-DROP-SSH22] \ \ 10.10.0.10 -> web:22\\{}
+[FW-DROP-DB3306] \ 10.10.0.10 -> web:3306\\{}
+[FW-DROP-DEFAULT] 10.10.0.50 -> web:443\\{}
+[FW-DROP-EXTERNO] 10.10.0.66 -> web:443
+\end{terminal}
+      \footnotesize
+      Logs via NFLOG lidos com \texttt{tshark}; na captura, SYN sem SYN-ACK.
+      Contadores do nftables batem com os testes.
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- Fechamento
+\section{Conclusão}
+\begin{frame}{Resultados}{Cada camada protege uma coisa diferente}
+  \centering\footnotesize
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Mecanismo} & \textbf{Protege} & \textbf{Evidência} \\
+    \midrule
+    HTTP (base) & nada & senha e cookie lidos da captura \\
+    TLS 1.3 + CA & confidencialidade, integridade, servidor & captura ilegível; sem a CA, recusa \\
+    HTTP Basic + bcrypt & quem acessa & 200 / 401 / 401 \\
+    HMAC-SHA256 & mensagem não alterada & 1 byte alterado $\rightarrow$ rejeitada \\
+    nftables & quais máquinas chegam a quais serviços & 10/10 testes, bloqueios em log \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{4mm}
+  \raggedright
+  O TLS não impede o acesso de quem não tem senha; a senha sem TLS vaza; o
+  firewall não vê o conteúdo. \textbf{Os mecanismos se complementam.}
+\end{frame}
+
+\begin{frame}{Limitações e conclusão}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \begin{block}{Limitações}
+        \footnotesize
+        \begin{itemize}
+          \item Sem HSTS: a 1ª requisição em HTTP ainda é exposta.
+          \item CA sem revogação; HTTP Basic sem limite de tentativas.
+          \item Firewall por IP: falsificável na mesma LAN.
+          \item Mesmo com TLS: IPs, SNI e tamanhos visíveis.
+          \item Docker Desktop: tráfego entre redes internas não passava.
+        \end{itemize}
+      \end{block}
+    \column{0.48\textwidth}
+      \begin{block}{Conclusão}
+        \footnotesize
+        \begin{itemize}
+          \item Os 4 módulos funcionam juntos, com a política ativa.
+          \item Mesmo login: legível em HTTP, ilegível em HTTPS.
+          \item Ambiente descrito em arquivos: qualquer um reconstrói e repete.
+          \item Próximos passos: HSTS, mTLS, IDS.
+        \end{itemize}
+      \end{block}
+  \end{columns}
+\end{frame}
+
+{\1
+\begin{frame}[plain,noframenumbering]
+  \centering
+  \vspace*{1.5cm}
+  {\Large\textbf{Obrigado!}}\\[4mm]
+  Perguntas?
+\end{frame}}
+
+\end{document}

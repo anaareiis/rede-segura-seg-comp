@@ -1,0 +1,22 @@
+table inet filtro { # handle 3
+	chain input { # handle 1
+		type filter hook input priority filter; policy accept;
+	}
+
+	chain output { # handle 2
+		type filter hook output priority filter; policy accept;
+	}
+
+	chain forward { # handle 3
+		type filter hook forward priority filter; policy drop;
+		ct state established,related counter packets 36 bytes 6748 accept # handle 4
+		ct state invalid log prefix "[FW-DROP-INVALID] " group 0 counter packets 0 bytes 0 drop # handle 5
+		iifname "eth_clientes" ip saddr 10.10.0.66 log prefix "[FW-DROP-EXTERNO] " group 0 counter packets 8 bytes 480 drop # handle 6
+		iifname "eth_clientes" oifname "eth_servid" ip saddr 10.10.0.10 ip daddr 10.20.0.10 tcp dport { 80, 443 } ct state new counter packets 2 bytes 120 accept # handle 8
+		iifname "eth_clientes" oifname "eth_servid" ip saddr 10.10.0.50 ip daddr 10.20.0.10 tcp dport 22 ct state new counter packets 1 bytes 60 accept # handle 9
+		iifname "eth_clientes" oifname "eth_servid" ip saddr 10.10.0.10 ip daddr 10.20.0.10 icmp type echo-request limit rate 2/second burst 5 packets counter packets 1 bytes 84 accept # handle 10
+		iifname "eth_clientes" oifname "eth_servid" ip daddr 10.20.0.10 tcp dport 3306 log prefix "[FW-DROP-DB3306] " group 0 counter packets 2 bytes 120 drop # handle 11
+		iifname "eth_clientes" oifname "eth_servid" ip daddr 10.20.0.10 tcp dport 22 log prefix "[FW-DROP-SSH22] " group 0 counter packets 2 bytes 120 drop # handle 12
+		log prefix "[FW-DROP-DEFAULT] " group 0 counter packets 3 bytes 180 drop # handle 13
+	}
+}

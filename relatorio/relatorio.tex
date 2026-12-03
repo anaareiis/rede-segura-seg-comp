@@ -32,19 +32,52 @@
 \maketitle
 
 \begin{abstract}
-% responsável a definir
+Construímos em Docker Compose uma pequena rede corporativa virtual, com
+clientes, servidor web e um firewall que também é o ponto de monitoramento,
+para comparar cenários protegidos e não protegidos em diferentes camadas da
+arquitetura TCP/IP. Em HTTP, credenciais e cookie de sessão foram lidos
+diretamente da captura; com TLS~1.3 e um certificado emitido por uma CA de
+laboratório, o mesmo tráfego ficou ilegível e o servidor passou a ser
+autenticado. Na aplicação, HTTP Basic com bcrypt separou acessos autorizados
+(200) de não autorizados (401), e um HMAC-SHA256 detectou a alteração de um
+byte que um hash sem chave não detecta. Na rede, uma política
+\emph{default-deny} em nftables liberou apenas os fluxos necessários, e os
+10 testes de conexão permitida e bloqueada deram o resultado esperado, com
+registro de cada bloqueio.
 \end{abstract}
 
-\section{Introdução}            % responsável a definir
-\section{Arquitetura do Ambiente} % Ana (Pessoa A)
+\begin{IEEEkeywords}
+Segurança de redes, TLS, HMAC, firewall, nftables, Docker
+\end{IEEEkeywords}
+
+\section{Introdução}
+
+A segurança de uma rede depende de mecanismos que atuam em camadas
+diferentes e protegem propriedades diferentes: a criptografia no transporte
+garante confidencialidade e integridade do que trafega, a autenticação na
+aplicação controla quem acessa cada recurso, e a filtragem na camada de rede
+limita quais máquinas alcançam quais serviços, o que também reduz a superfície
+exposta a ataques de disponibilidade. Nenhum deles substitui os outros.
+
+Este trabalho \cite{roteiro} constrói um ambiente experimental isolado e
+reproduzível para observar esses mecanismos na prática, sempre comparando o
+cenário protegido com o desprotegido. A Seção~\ref{sec:arq} descreve a
+arquitetura; a Seção~\ref{sec:mec} apresenta os quatro módulos exigidos
+(HTTP inseguro, TLS e certificados, autenticação e HMAC, firewall e
+monitoramento) com os experimentos e as evidências; as Seções~\ref{sec:res}
+a~\ref{sec:conc} discutem os resultados, as limitações e as conclusões.
+Scripts, capturas e evidências estão no repositório do grupo.
+
+\section{Arquitetura do Ambiente}\label{sec:arq}
 
 O ambiente simula a rede de uma pequena empresa e é descrito inteiramente em
 um arquivo Docker Compose, de modo que \texttt{docker compose up} o reconstrói
-do zero em qualquer máquina. São quatro contêineres Linux distribuídos em duas
+do zero em qualquer máquina. São cinco contêineres Linux distribuídos em duas
 redes virtuais (Fig.~\ref{fig:topologia}): a \emph{rede de clientes}
-(10.10.0.0/24), com o \texttt{cliente} interno e uma máquina \texttt{externo}
-usada como origem não autorizada nos testes de firewall, e a \emph{rede de
-servidores} (10.20.0.0/24), com o servidor \texttt{web}.
+(10.10.0.0/24), com o \texttt{cliente} interno, a estação de administração
+\texttt{admin} e uma máquina \texttt{externo} usada como origem não
+autorizada nos testes de firewall, e a \emph{rede de servidores}
+(10.20.0.0/24), com o servidor \texttt{web}.
 
 \begin{figure}[!t]
 \centering
@@ -53,16 +86,18 @@ servidores} (10.20.0.0/24), com o servidor \texttt{web}.
   no/.style={draw,rounded corners=2pt,align=center,minimum width=1.9cm,minimum height=0.8cm,fill=white},
   rede/.style={draw,dashed,rounded corners=4pt,inner sep=5pt}]
   \node[no] (cli) {\textbf{cliente}\\10.10.0.10};
-  \node[no,below=0.35cm of cli] (ext) {\textbf{externo}\\10.10.0.66};
-  \node[no,right=0.65cm of cli,yshift=-0.58cm,minimum height=1.7cm] (fw)
+  \node[no,below=0.25cm of cli] (adm) {\textbf{admin}\\10.10.0.50};
+  \node[no,below=0.25cm of adm] (ext) {\textbf{externo}\\10.10.0.66};
+  \node[no,right=0.65cm of adm,minimum height=1.7cm] (fw)
     {\textbf{firewall}\\nftables\\tcpdump/tshark\\.0.254 (ambas)};
   \node[no,right=0.65cm of fw,minimum height=1.7cm] (web)
     {\textbf{web}\\10.20.0.10\\:80/:443 Nginx\\:22 SSH\\:3306 interno};
-  \draw (cli.east) -- (fw.west |- cli.east);
-  \draw (ext.east) -- (fw.west |- ext.east);
+  \draw (cli.east) -- ++(0.3,0) |- ([yshift=0.4cm]fw.west);
+  \draw (adm.east) -- (fw.west);
+  \draw (ext.east) -- ++(0.3,0) |- ([yshift=-0.4cm]fw.west);
   \draw (fw.east) -- (web.west);
   \begin{scope}[on background layer]
-    \node[rede,fit=(cli)(ext),label={[font=\scriptsize]above:rede\_clientes 10.10.0.0/24}] {};
+    \node[rede,fit=(cli)(adm)(ext),label={[font=\scriptsize]above:rede\_clientes 10.10.0.0/24}] {};
     \node[rede,fit=(web),label={[font=\scriptsize]above:rede\_servidores 10.20.0.0/24}] {};
   \end{scope}
 \end{tikzpicture}
@@ -74,8 +109,8 @@ firewall, que também é o ponto de captura.}
 O contêiner \texttt{firewall} possui uma interface em cada rede
 (\texttt{eth\_clientes} e \texttt{eth\_servid}) e tem o encaminhamento IP
 habilitado. Os demais contêineres usam-no como rota padrão, o que foi
-verificado com \texttt{traceroute}: o caminho do cliente ao servidor passa
-por 10.10.0.254. Assim, o firewall concentra as duas funções que dependem de
+verificado com \texttt{traceroute} antes de ativar a filtragem: o caminho do
+cliente ao servidor passa por 10.10.0.254. Assim, o firewall concentra as duas funções que dependem de
 ver todo o tráfego: a filtragem com nftables (Módulo~4) e o monitoramento com
 tcpdump e tshark, a versão em linha de comando do Wireshark. As duas redes são
 do tipo \emph{internal} do Docker, sem rota para a internet nem para o
@@ -88,8 +123,8 @@ permanecer inacessíveis, o mesmo contêiner executa um servidor SSH real
 representa um banco de dados. Os clientes dispõem de \texttt{curl},
 \texttt{openssl}, \texttt{nc} e \texttt{nmap} para os testes.
 
-\section{Mecanismos e Experimentos}
-\subsection{Módulo 1: HTTP sem criptografia} % Ana (Pessoa A)
+\section{Mecanismos e Experimentos}\label{sec:mec}
+\subsection{Módulo 1: HTTP sem criptografia}
 
 A aplicação é a página de uma intranet com formulário de login, servida em
 HTTP puro. O \texttt{POST /login} devolve um cookie de sessão
@@ -154,13 +189,13 @@ Versão do servidor & cabeçalho \texttt{Server} & busca de falhas conhecidas \\
 \end{tabular}
 \end{table}
 
-\subsection{Módulo 2: TLS e certificados}           % Gabriel (Pessoa B)
+\subsection{Módulo 2: TLS e certificados}
 
 Foi criada com OpenSSL uma autoridade certificadora (CA) de laboratório, que
-assina o certificado do servidor (RSA 2048, nomes alternativos \texttt{web} e
+assina o certificado X.509~\cite{rfc5280} do servidor (RSA 2048, nomes alternativos \texttt{web} e
 10.20.0.10). O contêiner \texttt{web} recebe apenas o certificado e a chave do
 servidor, nunca a chave da CA. O Nginx atende na porta~443 somente com TLS~1.2
-e 1.3 e cifras ECDHE com AEAD. No cenário protegido, a porta~80 responde com
+e 1.3~\cite{rfc8446} e cifras ECDHE com AEAD. No cenário protegido, a porta~80 responde com
 redirecionamento 301 para HTTPS.
 
 O script \texttt{modulo2\_tls/demo.sh} repete a sessão do Módulo~1 sobre TLS.
@@ -209,31 +244,186 @@ Integridade & não há & AEAD \\
 \end{tabular}
 \end{table}
 
-\subsection{Módulo 3: Autenticação e HMAC}          % Marina (Pessoa C)
+\subsection{Módulo 3: Autenticação e HMAC}
 
-O Nginx protege a rota \texttt{/restrito} com HTTP Basic apenas no servidor
+O Nginx protege a rota \texttt{/restrito} com HTTP Basic~\cite{rfc7617} apenas no servidor
 HTTPS. A imagem gera um arquivo \texttt{htpasswd} com bcrypt para a conta de
 demonstração. A validação do certificado pela CA do laboratório protege o envio
 da credencial. O teste compara três requisições a partir da mesma origem:
 senha correta (esperado 200), senha incorreta e credencial ausente (esperado
-401 em ambos os casos). No Docker Desktop, as requisições foram executadas por
-loopback no servidor devido à falha de conectividade entre as redes internas.
-O experimento confirmou os códigos 200, 401 e 401 em HTTPS e 404 em HTTP no
-modo sem redirecionamento. Os códigos também constam no log de acesso.
+401 em ambos os casos). As requisições partem do \texttt{cliente} e
+atravessam o firewall com a política do Módulo~4 ativa. O experimento
+confirmou os códigos 200, 401 e 401 em HTTPS e 404 em HTTP, onde a rota não
+existe no modo sem redirecionamento. O log de acesso do Nginx registra as
+quatro tentativas com a origem 10.10.0.10, o usuário informado e o código
+devolvido, o que dá rastreabilidade às tentativas negadas.
 
-O experimento de integridade calcula uma tag HMAC-SHA256 com uma chave secreta
+O experimento de integridade calcula uma tag HMAC-SHA256~\cite{rfc2104} com uma chave secreta
 compartilhada. A verificação aceita a mensagem original e rejeita a mensagem
 quando se altera um byte mantendo a tag original. Na comparação com SHA-256
 sem chave, a mensagem adulterada é aceita quando o hash enviado também é
 recalculado. A demonstração usa uma chave temporária e simula emissor e
 receptor no mesmo processo.
-\subsection{Módulo 4: Firewall e monitoramento}     % responsável a definir
-\section{Resultados e Discussão}  % responsável a definir, com todos
+\subsection{Módulo 4: Firewall e monitoramento}
+
+A política hipotética parte de dois princípios, bloqueio por padrão e menor
+privilégio, e se traduz em seis critérios: (P1) todo fluxo não autorizado é
+descartado e registrado; (P2) respostas de conexões já aceitas passam e
+pacotes inválidos são descartados; (P3) só o \texttt{cliente} acessa a
+aplicação, nas portas 443 e 80, esta mantida para o redirecionamento; (P4) o
+\texttt{externo} não alcança nenhum serviço; (P5) o banco (3306) nunca é
+acessível da rede de clientes e o SSH só a partir do \texttt{admin}; (P6) o
+\texttt{cliente} pode enviar \emph{ping}, limitado a 2 por segundo.
+
+Os critérios viraram regras na cadeia \texttt{forward} do nftables~\cite{nftables}, com
+política \texttt{drop} (Tabela~\ref{tab:m4regras}). A ordem importa: o
+bloqueio explícito do \texttt{externo} vem antes das liberações, e cada
+descarte tem um prefixo de log próprio, enviado por NFLOG e lido no próprio
+firewall com \texttt{tshark -i nflog:0}, sem depender do \texttt{dmesg} do
+hospedeiro. Todas as regras têm contadores.
+
+\begin{table}[!t]
+\centering
+\caption{Regras da cadeia forward (política padrão: drop)}
+\label{tab:m4regras}
+\scriptsize
+\begin{tabular}{@{}cp{3.3cm}p{1.2cm}p{1.6cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Condição} & \textbf{Ação} & \textbf{Critério} \\
+\midrule
+1 & conexão estabelecida/relacionada & aceita & P2 \\
+2 & estado inválido & log + drop & P2 \\
+3 & origem \texttt{externo} & log + drop & P4 \\
+4 & \texttt{cliente} $\rightarrow$ web:80,443 & aceita & P3 \\
+5 & \texttt{admin} $\rightarrow$ web:22 & aceita & P5 \\
+6 & \texttt{cliente} $\rightarrow$ web, ICMP 2/s & aceita & P6 \\
+7 & qualquer $\rightarrow$ web:3306 & log + drop & P5 \\
+8 & qualquer $\rightarrow$ web:22 & log + drop & P5 \\
+9 & demais tráfegos & log + drop & P1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O script \texttt{modulo4\_firewall/demo.sh} tenta dez conexões a partir das
+três máquinas da rede de clientes, enquanto o tcpdump captura e o tshark lê
+os logs. Os dez resultados coincidiram com o esperado
+(Tabela~\ref{tab:m4testes}). Nos bloqueios, o cliente só vê o
+\emph{timeout}: a captura mostra o SYN sem SYN-ACK e o log mostra cada
+retransmissão, por exemplo:
+
+\begin{lstlisting}
+[FW-DROP-SSH22]    10.10.0.10 -> 10.20.0.10:22
+[FW-DROP-DB3306]   10.10.0.10 -> 10.20.0.10:3306
+[FW-DROP-DEFAULT]  10.10.0.50 -> 10.20.0.10:443
+[FW-DROP-EXTERNO]  10.10.0.66 -> 10.20.0.10:443
+\end{lstlisting}
+
+Os contadores fecham com os testes: 8 pacotes descartados pela regra do
+\texttt{externo}, 2 pelas regras do banco e do SSH, 3 pela regra padrão e, do
+lado aceito, 2 conexões novas do \texttt{cliente}, 1 do \texttt{admin} e 1
+\emph{ping}. O caso do \texttt{admin} mostra o menor privilégio: a mesma
+máquina que abre SSH não acessa a aplicação, porque nenhum critério exige isso.
+
+\begin{table}[!t]
+\centering
+\caption{Testes de conexão com a política ativa}
+\label{tab:m4testes}
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Origem $\rightarrow$ destino} & \textbf{Esperado} & \textbf{Obtido} \\
+\midrule
+\texttt{cliente} $\rightarrow$ web:443, web:80, ping & passa & passa \\
+\texttt{admin} $\rightarrow$ web:22 & passa & passa \\
+\texttt{cliente} $\rightarrow$ web:22, web:3306 & bloqueado & bloqueado \\
+\texttt{admin} $\rightarrow$ web:443 & bloqueado & bloqueado \\
+\texttt{externo} $\rightarrow$ web:443, 80, 3306 & bloqueado & bloqueado \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Resultados e Discussão}\label{sec:res}
+
+Todos os experimentos foram executados em sequência sobre o mesmo ambiente,
+com a política do firewall ativa, e as evidências (capturas \texttt{.pcap},
+saídas de terminal e logs) estão versionadas junto aos scripts que as
+geraram. A Tabela~\ref{tab:resumo} relaciona cada mecanismo à propriedade que
+protege e ao resultado observado.
+
+\begin{table}[!t]
+\centering
+\caption{Mecanismos, propriedades e resultados}
+\label{tab:resumo}
+\scriptsize
+\begin{tabular}{@{}p{1.5cm}p{1.6cm}p{4.3cm}@{}}
+\toprule
+\textbf{Mecanismo} & \textbf{Propriedade} & \textbf{Resultado} \\
+\midrule
+HTTP (base) & nenhuma & senha, cookie e páginas lidos da captura \\
+TLS 1.3 + CA & confidencialidade, integridade, autenticação do servidor & conteúdo ilegível; certificado validado; conexão recusada sem a CA \\
+HTTP Basic + bcrypt & autenticação do usuário & 200 com a senha certa, 401 com a errada ou sem credencial \\
+HMAC-SHA256 & integridade e origem da mensagem & alteração de 1 byte rejeitada; hash sem chave não a detecta \\
+nftables & controle de acesso, disponibilidade & 10/10 testes corretos; bloqueios registrados \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Os mecanismos se complementam. O TLS não impede que um usuário sem senha
+chegue ao servidor, e a autenticação HTTP Basic, sem TLS, entregaria a senha
+em Base64 a quem observasse a rede, exatamente como no Módulo~1. O firewall,
+por sua vez, não vê o conteúdo cifrado e só decide por endereço e porta: é
+ele que impede que o banco e o SSH sejam sequer alcançados, enquanto as
+camadas superiores protegem o que precisa passar. O HMAC mostra a mesma ideia
+em menor escala: um hash detecta erros, mas só uma tag que depende de um
+segredo detecta uma alteração intencional.
+
+O que continua visível mesmo no cenário protegido também é um resultado: o
+observador ainda vê endereços, portas, o nome do servidor no SNI, horários e
+tamanhos das mensagens. Isso basta para inferir quem acessa qual serviço,
+ainda que não o quê.
+
 \section{Dificuldades e Limitações}
-\section{Conclusão}
+
+A principal dificuldade foi de ambiente. No Docker Desktop (Windows), o
+tráfego entre as duas redes internas não chegava ao firewall, porque o
+filtro de \emph{bridge} da máquina virtual do Docker descartava os pacotes;
+por isso, as evidências finais foram geradas em Linux, e o Módulo~3 ganhou
+um modo de teste local como alternativa. Outro cuidado foi manter o HTTP
+aberto do Módulo~1 junto com o redirecionamento do Módulo~2, resolvido com
+uma variável que escolhe o cenário. Arquivos montados como volume também
+deixavam o Nginx sem conteúdo quando o git recriava as pastas ao trocar de
+branch, e passaram a ser copiados para a imagem.
+
+Entre as limitações: a CA de laboratório não tem revogação, e não há HSTS,
+então a primeira requisição em HTTP ainda pode ser interceptada; HTTP Basic
+reenvia a senha a cada requisição e não tem bloqueio após tentativas
+erradas; a chave do HMAC é gerada no mesmo processo que verifica, sem
+distribuição real de chaves; e o firewall decide apenas por endereço IP, o
+que um atacante na mesma rede local poderia falsificar. O uso de
+\texttt{drop} em vez de \texttt{reject} dificulta varreduras, mas deixa
+clientes legítimos mal configurados esperando o \emph{timeout}.
+
+\section{Conclusão}\label{sec:conc}
+
+O ambiente cumpriu os quatro módulos exigidos e permitiu observar, na mesma
+rede e com as mesmas requisições, a diferença entre o cenário desprotegido e
+o protegido. A comparação mais direta foi a do login: legível por qualquer
+equipamento no caminho em HTTP, ilegível em HTTPS. A autenticação, o HMAC e a
+política de firewall acrescentaram as garantias que a criptografia do
+transporte sozinha não dá: quem pode acessar, se a mensagem foi alterada e
+quais máquinas alcançam quais serviços. Como o ambiente é descrito por
+arquivos e scripts, qualquer pessoa pode reconstruí-lo e repetir os
+experimentos, e ele pode ser estendido com HSTS, autenticação mútua por
+certificado ou um sistema de detecção de intrusão.
+
 
 \begin{thebibliography}{9}
 \bibitem{roteiro} P. Solis Barreto, ``Trabalho de Implementação 3: Implementação de um Ambiente de Rede com Políticas de Segurança'', CIC0201, UnB, 2026.
+\bibitem{rfc8446} E. Rescorla, ``The Transport Layer Security (TLS) Protocol Version 1.3'', RFC 8446, IETF, 2018.
+\bibitem{rfc5280} D. Cooper \emph{et al.}, ``Internet X.509 Public Key Infrastructure Certificate and CRL Profile'', RFC 5280, IETF, 2008.
+\bibitem{rfc7617} J. Reschke, ``The `Basic' HTTP Authentication Scheme'', RFC 7617, IETF, 2015.
+\bibitem{rfc2104} H. Krawczyk, M. Bellare e R. Canetti, ``HMAC: Keyed-Hashing for Message Authentication'', RFC 2104, IETF, 1997.
+\bibitem{nftables} Netfilter Project, ``nftables wiki'', disponível em https://wiki.nftables.org.
 \end{thebibliography}
 
 \end{document}
