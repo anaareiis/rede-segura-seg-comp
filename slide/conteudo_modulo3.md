@@ -15,7 +15,7 @@ Tempo sugerido: 3 minutos, incluindo a demonstração.
 | Senha incorreta | `401` · acesso recusado |
 | Sem credencial | `401` · autenticação exigida |
 
-*Resultados do teste local no contêiner `web`.*
+*Resultados do teste pela rede: `cliente` (10.10.0.10) → firewall → `web`.*
 
 **Fala sugerida**
 
@@ -47,7 +47,7 @@ alterar a mensagem e substituir o hash pelo novo valor.”
 ## Slide 3 — Demonstração de autenticação e integridade
 
 ```bash
-bash modulo3_autenticacao/demo.sh --local
+bash modulo3_autenticacao/demo.sh
 ```
 
 - Mostre `200`, `401`, `401` e aponte os mesmos códigos no log do Nginx.
@@ -55,12 +55,13 @@ bash modulo3_autenticacao/demo.sh --local
 
 **Notas para a demonstração**
 
-- Rode o comando na raiz do repositório. No PowerShell, use
+- Rode o comando na raiz do repositório, numa máquina Linux. No log do
+  Nginx, mostre `10.10.0.10` como origem: a requisição saiu do `cliente` e
+  passou pelo firewall.
+- Plano B no Docker Desktop (Windows), onde o tráfego entre as redes
+  internas não passa: `bash modulo3_autenticacao/demo.sh --local` faz as
+  mesmas requisições de dentro do `web` (origem `127.0.0.1`). No PowerShell:
   `& "C:\Program Files\Git\bin\bash.exe" ./modulo3_autenticacao/demo.sh --local`.
-- Na saída local, `127.0.0.1` indica que as requisições partiram do próprio
-  contêiner `web`. Para demonstrar pela rede completa depois de validar a
-  conectividade, rode `bash modulo3_autenticacao/demo.sh` e mostre `10.10.0.10`
-  como origem no log.
 - Se a demo ao vivo falhar, abra as evidências de
   [autenticação](../evidencias/m3_autenticacao.txt),
   [acesso ao Nginx](../evidencias/m3_access_log.txt) e
