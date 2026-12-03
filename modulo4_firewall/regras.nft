@@ -1,0 +1,40 @@
+#!/usr/sbin/nft -f
+
+flush ruleset
+
+table inet filtro {
+    chain input {
+        type filter hook input priority 0; policy accept;
+    }
+
+    chain output {
+        type filter hook output priority 0; policy accept;
+    }
+
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+
+        # P2: Tráfego de retorno e descarte de pacotes inválidos
+        ct state established,related counter accept
+        ct state invalid log prefix "[FW-DROP-INVALID] " group 0 counter drop
+
+        # P4: Bloqueia explicitamente o host externo (10.10.0.66)
+        iifname "eth_clientes" ip saddr 10.10.0.66 log prefix "[FW-DROP-EXTERNO] " group 0 counter drop
+
+        # P3: Cliente autorizado acessa HTTPS (443) e HTTP (80, para redirect) no web
+        iifname "eth_clientes" oifname "eth_servid" ip saddr 10.10.0.10 ip daddr 10.20.0.10 tcp dport { 80, 443 } ct state new counter accept
+
+        # P5: SSH (22) permitido apenas para IP administrativo dedicado (10.10.0.50)
+        iifname "eth_clientes" oifname "eth_servid" ip saddr 10.10.0.50 ip daddr 10.20.0.10 tcp dport 22 ct state new counter accept
+
+        # P6: ICMP echo-request limitado para diagnóstico a partir do cliente
+        iifname "eth_clientes" oifname "eth_servid" ip saddr 10.10.0.10 ip daddr 10.20.0.10 icmp type echo-request limit rate 2/second counter accept
+
+        # P5: Bloqueio explícito com log específico para banco (3306) e SSH (22)
+        iifname "eth_clientes" oifname "eth_servid" ip daddr 10.20.0.10 tcp dport 3306 log prefix "[FW-DROP-DB3306] " group 0 counter drop
+        iifname "eth_clientes" oifname "eth_servid" ip daddr 10.20.0.10 tcp dport 22 log prefix "[FW-DROP-SSH22] " group 0 counter drop
+
+        # P1: Default-deny com registro em log para qualquer outro tráfego
+        log prefix "[FW-DROP-DEFAULT] " group 0 counter drop
+    }
+}
