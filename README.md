@@ -72,6 +72,7 @@ Requisitos: Docker com o plugin Compose (v2).
 docker compose up -d --build          # sobe cliente, externo, firewall e web
 bash modulo1_http/demo.sh             # Módulo 1: captura do HTTP em texto claro
 bash modulo2_tls/demo.sh              # Módulo 2: HTTPS e validação do certificado
+bash modulo3_autenticacao/demo.sh     # Módulo 3: autenticação e HMAC
 docker compose exec cliente bash      # shell no cliente para testes manuais
 docker compose down                   # derruba o ambiente
 ```

@@ -209,7 +209,24 @@ Integridade & não há & AEAD \\
 \end{tabular}
 \end{table}
 
-\subsection{Módulo 3: Autenticação e HMAC}          % responsável a definir
+\subsection{Módulo 3: Autenticação e HMAC}          % Marina (Pessoa C)
+
+O Nginx protege a rota \texttt{/restrito} com HTTP Basic apenas no servidor
+HTTPS. A imagem gera um arquivo \texttt{htpasswd} com bcrypt para a conta de
+demonstração. A validação do certificado pela CA do laboratório protege o envio
+da credencial. O teste compara três requisições a partir da mesma origem:
+senha correta (esperado 200), senha incorreta e credencial ausente (esperado
+401 em ambos os casos). No Docker Desktop, as requisições foram executadas por
+loopback no servidor devido à falha de conectividade entre as redes internas.
+O experimento confirmou os códigos 200, 401 e 401 em HTTPS e 404 em HTTP no
+modo sem redirecionamento. Os códigos também constam no log de acesso.
+
+O experimento de integridade calcula uma tag HMAC-SHA256 com uma chave secreta
+compartilhada. A verificação aceita a mensagem original e rejeita a mensagem
+quando se altera um byte mantendo a tag original. Na comparação com SHA-256
+sem chave, a mensagem adulterada é aceita quando o hash enviado também é
+recalculado. A demonstração usa uma chave temporária e simula emissor e
+receptor no mesmo processo.
 \subsection{Módulo 4: Firewall e monitoramento}     % responsável a definir
 \section{Resultados e Discussão}  % responsável a definir, com todos
 \section{Dificuldades e Limitações}

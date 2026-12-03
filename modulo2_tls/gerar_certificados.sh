@@ -5,17 +5,21 @@ set -euo pipefail
 cd "$(dirname "$0")/certs"
 
 gerar_chave_e_pedido() { # arquivo_sem_extensao nome_comum
-  openssl req -new -newkey rsa:2048 -nodes -keyout "$1.key" -out "$1.csr" \
+  MSYS2_ARG_CONV_EXCL='/C=' openssl req -new -newkey rsa:2048 -nodes \
+    -keyout "$1.key" -out "$1.csr" \
     -subj "/C=BR/O=Laboratorio CIC0201/CN=$2" 2>/dev/null
 }
 
-assinar() { # arquivo_sem_extensao dias extensoes opcoes_de_assinatura...
-  local nome=$1 dias=$2 extensoes=$3
+assinar() ( # arquivo_sem_extensao dias extensoes opcoes_de_assinatura...
+  local nome=$1 dias=$2 extensoes=$3 arquivo_extensoes
   shift 3
+  arquivo_extensoes=$(mktemp .extensoes.XXXXXX)
+  trap 'rm -f "$arquivo_extensoes"' EXIT
+  printf '%b\n' "$extensoes" > "$arquivo_extensoes"
   openssl x509 -req -in "$nome.csr" -out "$nome.crt" -days "$dias" -sha256 \
-    -extfile <(printf '%b' "$extensoes") "$@" 2>/dev/null
+    -extfile "$arquivo_extensoes" "$@" 2>/dev/null
   rm "$nome.csr"
-}
+)
 
 gerar_ca() {
   gerar_chave_e_pedido ca "CA do Laboratorio"
